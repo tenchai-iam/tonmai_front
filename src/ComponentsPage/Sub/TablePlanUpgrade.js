@@ -6,6 +6,8 @@ import {
   formatValue,
 } from "../Sub_config/Format.js";
 
+import { newCorridorColumns } from "../Sub_config/GeoCorridor.js";
+
 import "../../ComponentsStyles/table.css";
 
 const PlanUpgradeTable = ({ data, onUpdate }) => {
@@ -58,6 +60,7 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
     setEditedData({
       upgrade: row.upgrade,
       reason: row.reason,
+      selfMaintained: row.selfMaintained,
     });
   };
 
@@ -87,6 +90,19 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
       upgrade: isChecked,
       // Clear reason when upgrade is unchecked
       reason: isChecked ? editedData.reason : "",
+      // VIP and SELF are mutually exclusive (SELF corridors are not trimmed by PEA)
+      selfMaintained: isChecked ? false : editedData.selfMaintained,
+    });
+  };
+
+  const handleSelfChange = (e) => {
+    const isChecked = e.target.checked;
+    setEditedData({
+      ...editedData,
+      selfMaintained: isChecked,
+      // VIP and SELF are mutually exclusive: checking SELF clears VIP + its reason
+      upgrade: isChecked ? false : editedData.upgrade,
+      reason: isChecked ? "" : editedData.reason,
     });
   };
 
@@ -142,11 +158,19 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
               <th onClick={() => handleSort("frequency")}>
                จำนวนครั้งในการตัด (รายครั้ง) {renderSortArrow("frequency")}
               </th>
+              {newCorridorColumns.map((column) => (
+                <th key={column.key} onClick={() => handleSort(column.key)}>
+                  {column.label} {renderSortArrow(column.key)}
+                </th>
+              ))}
               <th onClick={() => handleSort("upgrade")}>
                 ระบุ VIP {renderSortArrow("upgrade")}
               </th>
               <th onClick={() => handleSort("reason")}>
                 เหตุผล {renderSortArrow("reason")}
+              </th>
+              <th onClick={() => handleSort("selfMaintained")}>
+                ดำเนินการตัดเอง {renderSortArrow("selfMaintained")}
               </th>
               <th>การจัดการ</th>
             </tr>
@@ -170,6 +194,9 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
                   <td>{row.outage}</td>
                   <td>{row.customer}</td>
                   <td>{row.frequency}</td>
+                  {newCorridorColumns.map((column) => (
+                    <td key={column.key}>{row[column.key]}</td>
+                  ))}
                   <td>
                     {isEditing ? (
                       <input
@@ -197,6 +224,17 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
                       />
                     ) : (
                       row.reason
+                    )}
+                  </td>
+                  <td>
+                    {isEditing ? (
+                      <input
+                        type="checkbox"
+                        checked={editedData.selfMaintained || false}
+                        onChange={handleSelfChange}
+                      />
+                    ) : (
+                      <span title={`self value: ${row.selfMaintained}`}>{row.selfMaintained ? "✓" : "✗"}</span>
                     )}
                   </td>
                   <td>

@@ -9,7 +9,12 @@ import AojBudgetTable from "../Sub/TableAojBudget.js";
 import useSessionStorage from "../Sub/UseSessionStorage.js";
 import GeoMap from "../Sub/GeoMap.js";
 import PlanUpgradeTable from "../Sub/TablePlanUpgrade.js";
+import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
+import {
+  mapNewCorridorColumns,
+  newCorridorExportHeaders,
+} from "../Sub_config/GeoCorridor.js";
 
 import {
   useScenarioOption,
@@ -21,7 +26,8 @@ import {
   useAuthorizedAojOption,
   useFeederOption,
   useCorridorOption,
-  useFrequencyOption
+  useFrequencyOption,
+  useDensitySourceOption
 } from "../Sub_Query/OptionQuery.js";
 
 import { 
@@ -43,6 +49,7 @@ import {
 } from "../Sub_Query/ManageQuery.js";
 
 import { batchUpdateCorridorUpgrade, insertUpgradeCorridorList, updateUpgradeScenarioAojBudget, updateBudgetUpgradeRegionalTable } from "../../services/api_Upgrade.js";
+import { batchUpdateCorridorSelf, insertSelfCorridorList } from "../../services/api_Self.js";
 
 import "../../ComponentsStyles/Dashboard.css";
 import "../../ComponentsStyles/Upgrade.css";
@@ -95,6 +102,12 @@ const Upgrade = () => {
     setSelectedFrequency(event.target.value);
   };
 
+  const [selectedDensitySource, setSelectedDensitySource] = useState("");
+
+  const handleChangeDensitySource = (event) => {
+    setSelectedDensitySource(event.target.value);
+  };
+
   const [selectedFeeder, setSelectedFeeder] = useState([]);
   const [selectedFeederE, setSelectedFeederE] = useState([]);
 
@@ -133,6 +146,8 @@ const Upgrade = () => {
 
   const { data: authorizedDistrictOption } = useAuthorizedDistrictOption(sessionPEACode, selectedDraftScenario);
 
+  const { data: authorizedDistrictOptionE } = useAuthorizedDistrictOption(sessionPEACode, selectedDraftEditableScenario);
+
   const { data: authorizedAojOption, isLoadingAuthorizedAojOption } =
     useAuthorizedAojOption(sessionPEACode, selectedDraftScenario, selectedDistrict);
 
@@ -150,6 +165,7 @@ const Upgrade = () => {
   }));
 
   const { data: frequencyOption } = useFrequencyOption(selectedDraftScenario, selectedDistrict, selectedAoj, selectedFeeder);
+  const { data: densitySourceOption } = useDensitySourceOption(selectedDraftScenario, selectedDistrict, selectedAoj, selectedFeeder);
 
   const { data: corridorOption } = useCorridorOption(selectedDraftEditableScenario, convertDistrictCode(selectedDistrictE), selectedAojE);
 
@@ -165,7 +181,8 @@ const Upgrade = () => {
     convertDistrictCode(selectedDistrict),
     selectedFeeder,
     selectedAoj,
-    selectedFrequency
+    selectedFrequency,
+    selectedDensitySource
   );
   const { data: geoDevices } = useGeoDevices(convertDistrictCode(selectedDistrict), selectedFeeder, selectedAoj, selectedFrequency);
   const { data: geoSub } = useGeoSub(selectedFeeder, selectedAoj, selectedFrequency);
@@ -180,6 +197,11 @@ const Upgrade = () => {
 
     const features1 = geo1?.features || [];
     const features2 = geo2?.features || [];
+
+    // Nothing to draw: keep returning null, as this did before the corridor
+    // endpoints' 404-on-empty became an empty FeatureCollection, so the map
+    // still falls back to the Thailand overview.
+    if (features1.length === 0 && features2.length === 0) return null;
 
     return {
       type: "FeatureCollection",
@@ -209,6 +231,13 @@ const Upgrade = () => {
     (v) => v.isActive && v.required
   );
   const geoJsonToShow = activeMapView?.geoJson;
+
+  // The corridor endpoint returns no features when the filters match
+  // nothing; say so rather than leaving the map blank without reason.
+  const hasNoCorridors =
+    currentMapView === "corridor" &&
+    selectedFeeder.length > 0 &&
+    geoCorridors?.features?.length === 0;
 
   const [colorMode, setColorMode] = useSessionStorage("colorMode", "frequency");
 
@@ -265,8 +294,10 @@ const Upgrade = () => {
           outage: item.probability_of_outage_bins,
           customer: item.customers_affected_adjusted_bins,
           frequency: item.frequency_number,
+          ...mapNewCorridorColumns(item),
           upgrade: item.upgrade,
-          reason: item.reason
+          reason: item.reason,
+          selfMaintained: item.self_maintained
         }));
         setEditableTableData(mappedData);
         setModifiedRows(new Map()); // Reset modified rows when data changes
@@ -376,6 +407,33 @@ const Upgrade = () => {
 
         console.log("Insert Upgrade Corridor List Response:", insertResponse);
 
+        // SELF (ดำเนินการตัดเอง): update per-row flag (zeroes budget_upgrade_adjust
+        // immediately) and sync the durable F8_self_corridor_list for the pipeline
+        const selfUpdates = Array.from(modifiedRows.values()).map((row) => ({
+          scenario_name: row.scenarioName,
+          feeder_id: row.feeder,
+          nearest_upstream_device: row.corridor,
+          self_maintained: row.selfMaintained === true
+        }));
+
+        console.log("Sending batch self update:", { updates: selfUpdates });
+        const selfResponse = await batchUpdateCorridorSelf({ updates: selfUpdates });
+        console.log("Batch Self Update Response:", selfResponse);
+
+        const selfInserts = Array.from(modifiedRows.values()).map((row) => ({
+          nearest_upstream_device: row.corridor,
+          feeder_id_traced: row.feeder,
+          region: row.district,
+          aoj_code: row.code,
+          aoj_name: row.name,
+          self: row.selfMaintained === true,
+          employee_id: employeeId
+        }));
+
+        console.log("Sending insert self corridor list:", { inserts: selfInserts });
+        const selfInsertResponse = await insertSelfCorridorList({ inserts: selfInserts });
+        console.log("Insert Self Corridor List Response:", selfInsertResponse);
+
         // Update budget for the scenario
         const scenarioName = selectedDraftEditableScenario || selectedDraftScenario;
         if (scenarioName) {
@@ -456,8 +514,10 @@ const Upgrade = () => {
         { label: "ความเสี่ยงไฟดับจากต้นไม้", key: "outage" },
         { label: "จำนวนลูกค้าที่ได้รับผลกระทบ", key: "customer" },
         { label: "จำนวนครั้งในการตัด (รายครั้ง)", key: "frequency" },
+        ...newCorridorExportHeaders,
         { label: "ประสงค์ขอเพิ่มความถี่", key: "upgrade" },
         { label: "เหตุผล", key: "reason" },
+        { label: "ดำเนินการตัดเอง", key: "selfMaintained" },
       ];
 
       const fileName = selectedDraftEditableScenario
@@ -549,6 +609,18 @@ const Upgrade = () => {
                 </option>
               ))}
             </select>
+            <select
+              value={selectedDensitySource}
+              onChange={handleChangeDensitySource}
+              className="border rounded-lg px-4 py-2"
+            >
+              <option value="">เลือกแหล่งข้อมูลความหนาแน่น</option>
+              {densitySourceOption?.map((option) => (
+                <option key={option.calibration_status} value={option.calibration_status}>
+                  {option.calibration_status}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
         <div className="map-button-container">
@@ -594,6 +666,7 @@ const Upgrade = () => {
         </div>
           <div className="map-general-container">
             {" "}
+            <MapEmptyNotice show={hasNoCorridors} />
             <GeoMap
               geoJsonPoints={geoDevices}
               geoSubPoints={geoSub}
@@ -690,7 +763,7 @@ const Upgrade = () => {
                     className="border rounded-lg px-4 py-2"
                   >
                     <option value="" disabled>เลือกการไฟฟ้าเขต</option>
-                    {authorizedDistrictOption?.map((option) => (
+                    {authorizedDistrictOptionE?.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
