@@ -8,10 +8,13 @@ import GeoMap from "../Sub/GeoMap.js";
 import PlanTable from "../Sub/TablePlan.js";
 import PlanUpgradeTable from "../Sub/TablePlanUpgrade.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
 import {
   mapNewCorridorColumns,
   newCorridorExportHeaders,
+  specialCorridorOptions,
+  filterGeoJsonSpecial,
 } from "../Sub_config/GeoCorridor.js";
 
 import {
@@ -25,6 +28,7 @@ import {
 } from "../Sub_Query/OptionQuery.js";
 
 import {
+  useCorridorSummary,
   useGeoAoj,
   useGeoCorridors,
   useGeoDevices,
@@ -79,6 +83,8 @@ const MapPage = () => {
   };
 
   const [selectedFrequency, setSelectedFrequency] = useState("");
+  // "" | "vip" | "self" | "special" - filters the corridor layer client-side
+  const [selectedSpecial, setSelectedSpecial] = useState("");
 
   const handleChangeFrequency = (event) => {
     setSelectedFrequency(event.target.value);
@@ -171,6 +177,13 @@ const MapPage = () => {
     selectedFrequency,
     selectedDensitySource
   );
+  const geoCorridorsFiltered = filterGeoJsonSpecial(geoCorridors, selectedSpecial);
+  const { data: corridorSummary, isLoading: isLoadingSummary } = useCorridorSummary(
+    selectedScenario1,
+    selectedDistrict,
+    selectedAoj,
+    selectedFeeder
+  );
   const { data: geoDevices } = useGeoDevices(selectedDistrict, selectedFeeder, selectedAoj, selectedFrequency);
   const { data: geoSub } = useGeoSub(selectedFeeder, selectedAoj, selectedFrequency);
 
@@ -194,13 +207,13 @@ const MapPage = () => {
   };
 
   const corridorGeoJson = selectedFeeder.length > 0
-    ? combineGeoJson(geoCorridors, geoDevices)
+    ? combineGeoJson(geoCorridorsFiltered, geoDevices)
     : null;
 
   // The corridor endpoint returns no features when the filters match
   // nothing; say so rather than leaving the map blank without reason.
   const hasNoCorridors =
-    selectedFeeder.length > 0 && geoCorridors?.features?.length === 0;
+    selectedFeeder.length > 0 && geoCorridorsFiltered?.features?.length === 0;
 
   const [colorMode, setColorMode] = useSessionStorage("colorMode", "frequency");
 
@@ -501,6 +514,18 @@ const MapPage = () => {
                 </option>
               ))}
             </select>
+            <select
+              value={selectedSpecial}
+              onChange={(event) => setSelectedSpecial(event.target.value)}
+              className="border rounded-lg px-4 py-2"
+            >
+              <option value="">เลือก Corridor พิเศษ (VIP/SELF)</option>
+              {specialCorridorOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
         <div className="map-button-container">
@@ -532,6 +557,11 @@ const MapPage = () => {
             </button>
           </div>
         </div>
+          <CorridorSummaryCards
+            summary={corridorSummary}
+            hasRegion={Boolean(selectedDistrict)}
+            isLoading={isLoadingSummary}
+          />
           <div className="map-container">
             {" "}
             <MapEmptyNotice show={hasNoCorridors} />

@@ -12,6 +12,12 @@ export const corridorPropertyLabels = {
   nearest_upstream_device: "รหัส Corridor",
   raw_device_type: "อุปกรณ์",
   corridor_length_km: "ระยะทาง (km)",
+  device_type: "อุปกรณ์",
+  cost_to_trim_model: "ค่าใช้จ่ายตัดต้นไม้ต่อครั้ง",
+  // Annual cost: the per-trim cost x trims per year, capped at two by design
+  // (a T3 corridor is budgeted as T2).
+  cost_to_trim_budget: "ค่าใช้จ่ายตัดต้นไม้ (บาท)",
+  customers_affected_adjusted: "จำนวนลูกค้ากระทบ",
   // planning
   frequency: "ความถี่ในการตัด",
   frequency_number: "ความถี่ในการตัด",
@@ -19,9 +25,17 @@ export const corridorPropertyLabels = {
   customers_affected_adjusted_bins: "จำนวนลูกค้าที่ได้ผลกระทบ",
   upgrade: "ประสงค์ขอเพิ่มความถี่",
   reason: "เหตุผล",
+  // VIP / SELF. `vip` and `self` are what the pipeline saw in the F8 upgrade
+  // and self lists when the scenario ran ("Yes"/"No"); `upgrade` and
+  // `self_maintained` are the live edits made on this scenario since.
+  vip: "VIP corridor",
+  self: "ดำเนินการตัดเอง (SELF)",
+  self_maintained: "ประสงค์ดำเนินการตัดเอง",
   // added 2026-08 alongside the density source filter
-  density_distribution_mjm: "ความหนาแน่นพืชพรรณ (MJM)",
-  density_distribution_sat: "ความหนาแน่นพืชพรรณ (ดาวเทียม)",
+  density_distribution_model: "ความหนาแน่นต้นไม้ (calibrated)",
+  density_distribution_mjm: "ความหนาแน่นต้นไม้ (mjm)",
+  risk_customer_interruptions_bins: "ความเสี่ยงไฟดับ",
+  density_distribution_sat: "ความหนาแน่นต้นไม้ (ดาวเทียม)",
   calibration_status: "แหล่งข้อมูลความหนาแน่น",
   rate_card_thb_per_km: "ค่าตัดต่อระยะทาง (บาท/km)",
   line_global_ids: "รหัสสายไฟ (GlobalID)",
@@ -29,6 +43,59 @@ export const corridorPropertyLabels = {
 
 export const getCorridorPropertyLabel = (key) =>
   corridorPropertyLabels[key] || key;
+
+// Never shown in the corridor popup: the scenario is already chosen in the
+// filters, and the office columns repeat what the office picker says.
+const corridorHiddenProperties = new Set([
+  "scenario_name",
+  "aoj_code",
+  "aoj_name",
+  // The live-edit twins of vip / self; one line each is enough.
+  "upgrade",
+  "self_maintained",
+  "vegetation_density",
+  "frequency_number",
+]);
+
+// The fields worth reading first, in this order. Anything not listed keeps its
+// original (alphabetical) position after them.
+const corridorPropertyOrder = [
+  "feeder_id",
+  "nearest_upstream_device",
+  "corridor_length_km",
+  "line_global_ids",
+  "probability_of_outage_bins",
+  "risk_customer_interruptions_bins",
+  "vip",
+  "self",
+  // Reads as the sum it is: cost per trim x trims per year = annual cost.
+  "cost_to_trim_model",
+  "frequency",
+  "cost_to_trim_budget",
+  "calibration_status",
+  "density_distribution_model",
+  "density_distribution_mjm",
+  "density_distribution_sat",
+  "device_type",
+  "customers_affected_adjusted",
+  "rate_card_thb_per_km",
+];
+
+// [key, value] pairs for the popup: hidden fields dropped, the ordered fields
+// first, the rest left as they arrive.
+export const orderCorridorProperties = (properties) => {
+  const entries = Object.entries(properties || {}).filter(
+    ([key]) => !corridorHiddenProperties.has(key)
+  );
+  const rank = (key) => {
+    const index = corridorPropertyOrder.indexOf(key);
+    return index === -1 ? corridorPropertyOrder.length : index;
+  };
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => rank(a.entry[0]) - rank(b.entry[0]) || a.index - b.index)
+    .map(({ entry }) => entry);
+};
 
 // Maximum list entries rendered inline in the popup before it is summarised.
 const MAX_LIST_PREVIEW = 3;
@@ -51,8 +118,23 @@ const parseStructured = (value) => {
   }
 };
 
+// Missing values reach the popup as null, as an absent key, or - once a
+// feature has been through MapLibre - as the strings "null"/"None"/"NaN".
+// All of them read as a dash.
+const EMPTY_STRINGS = new Set(["", "null", "none", "nan", "undefined"]);
 const isEmpty = (value) =>
-  value === null || value === undefined || value === "";
+  value === null ||
+  value === undefined ||
+  (typeof value === "number" && Number.isNaN(value)) ||
+  (typeof value === "string" && EMPTY_STRINGS.has(value.trim().toLowerCase()));
+
+// Flag columns arrive as booleans (upgrade, self_maintained), "Yes"/"No"
+// (vip, self) or, off a MapLibre feature, as the strings "true"/"false".
+const TRUE_FLAGS = new Set([true, 1, "1", "true", "True", "Yes", "yes"]);
+const FALSE_FLAGS = new Set([false, 0, "0", "false", "False", "No", "no"]);
+const isTrueFlag = (value) => TRUE_FLAGS.has(value);
+const isFlag = (value) => TRUE_FLAGS.has(value) || FALSE_FLAGS.has(value);
+const formatFlag = (value) => (isTrueFlag(value) ? "✓" : "✗");
 
 // Flattens a dict column to "open: 0.02 km, dense: 1.4 km".
 const flattenDict = (dict) => {
@@ -79,6 +161,7 @@ export const formatCorridorCellValue = (value) => {
 // with many line_global_ids cannot stretch the hover popup down the map.
 export const formatCorridorPropertyValue = (value) => {
   if (isEmpty(value)) return "-";
+  if (isFlag(value)) return formatFlag(value);
 
   const structured = parseStructured(value);
   if (Array.isArray(structured)) {
@@ -115,3 +198,55 @@ export const mapNewCorridorColumns = (item) =>
 export const newCorridorExportHeaders = newCorridorColumns.map(
   ({ label, key }) => ({ label, key })
 );
+
+// ---------------------------------------------------------------------------
+// Special corridors (VIP / SELF)
+//
+// A corridor counts as VIP when the pipeline flagged it (`vip` = "Yes") or a
+// user has requested the upgrade on this scenario since (`upgrade`), and as
+// SELF when the pipeline flagged it (`self` = "Yes") or a user has marked it
+// self-maintained since (`self_maintained`, `selfMaintained` on table rows).
+// The same predicates serve GeoJSON feature properties and corridor_table rows.
+// True for a flag column in any of the shapes the API and MapLibre produce.
+export const isFlagOn = (value) => isTrueFlag(value);
+
+export const isVipCorridor = (item) =>
+  Boolean(item) && (isTrueFlag(item.vip) || isTrueFlag(item.upgrade));
+
+export const isSelfCorridor = (item) =>
+  Boolean(item) &&
+  (isTrueFlag(item.self) ||
+    isTrueFlag(item.self_maintained) ||
+    isTrueFlag(item.selfMaintained));
+
+// Options for the "special corridor" filter. "" (no filter) is the page's own
+// placeholder option.
+export const specialCorridorOptions = [
+  { value: "vip", label: "VIP" },
+  { value: "self", label: "ดำเนินการตัดเอง (SELF)" },
+  { value: "special", label: "VIP หรือ SELF" },
+];
+
+export const matchesSpecialCorridor = (item, mode) => {
+  if (!mode) return true;
+  if (mode === "vip") return isVipCorridor(item);
+  if (mode === "self") return isSelfCorridor(item);
+  return isVipCorridor(item) || isSelfCorridor(item);
+};
+
+export const filterSpecialCorridors = (rows, mode) =>
+  !mode || !Array.isArray(rows)
+    ? rows
+    : rows.filter((row) => matchesSpecialCorridor(row, mode));
+
+// Keeps only matching corridor features; devices are combined in afterwards
+// by the pages, so they are never filtered here.
+export const filterGeoJsonSpecial = (geojson, mode) => {
+  if (!mode || !geojson?.features) return geojson;
+  return {
+    ...geojson,
+    features: geojson.features.filter((feature) =>
+      matchesSpecialCorridor(feature.properties || {}, mode)
+    ),
+  };
+};
