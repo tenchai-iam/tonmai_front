@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import Map, { Source, Layer, Popup } from "react-map-gl";
+import Map, { Source, Layer, Popup } from "react-map-gl/maplibre";
 import * as maplibregl from "maplibre-gl";
 
 // See GeoMap.js for why this is needed - maplibre-gl's worker is an ES module
@@ -298,7 +298,6 @@ const GeoMapDiscovery = ({
   return (
     <Map
       ref={mapRef}
-      mapLib={maplibregl}
       mapStyle={EMPTY_STYLE}
       initialViewState={{
         longitude: 100.9925,
