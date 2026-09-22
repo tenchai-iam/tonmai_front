@@ -39,7 +39,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     axios
-      .get(`${API_URL}/get_hrplatform_data`, {
+      .post(`${API_URL}/get_hrplatform_data`, null, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true,
       })
