@@ -4,7 +4,7 @@ import * as maplibregl from "maplibre-gl";
 
 // See GeoMap.js for why this is needed - maplibre-gl's worker is an ES module
 // file that CRA's webpack build doesn't emit on its own.
-maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.mjs`);
+maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.js`);
 import bbox from "@turf/bbox";
 
 import "maplibre-gl/dist/maplibre-gl.css";

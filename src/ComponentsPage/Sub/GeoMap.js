@@ -7,7 +7,7 @@ import * as maplibregl from "maplibre-gl";
 // the default worker URL 404s (SPA fallback returns index.html -> "non-JavaScript
 // MIME type" error and the map never renders). Point it at the copy checked into
 // public/ instead - keep that file in sync when bumping the maplibre-gl version.
-maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.mjs`);
+maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.js`);
 import bbox from "@turf/bbox";
 
 import "maplibre-gl/dist/maplibre-gl.css";
