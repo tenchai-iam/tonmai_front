@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import Map, { Source, Layer, Popup } from "react-map-gl";
 import * as maplibregl from "maplibre-gl";
+
+// See GeoMap.js for why this is needed - maplibre-gl's worker is an ES module
+// file that CRA's webpack build doesn't emit on its own.
+maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.mjs`);
 import bbox from "@turf/bbox";
 
 import "maplibre-gl/dist/maplibre-gl.css";
