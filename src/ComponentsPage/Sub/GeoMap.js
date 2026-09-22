@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import Map, { Source, Layer, Popup } from "react-map-gl";
-import maplibregl from "maplibre-gl";
+import Map, { Source, Layer, Popup } from "react-map-gl/maplibre";
+import * as maplibregl from "maplibre-gl";
+
+// maplibre-gl v5+ loads its worker as an ES module file (maplibre-gl-worker.mjs).
+// CRA's webpack config doesn't know to emit/copy that file from node_modules, so
+// the default worker URL 404s (SPA fallback returns index.html -> "non-JavaScript
+// MIME type" error and the map never renders). Point it at the copy checked into
+// public/ instead - keep that file in sync when bumping the maplibre-gl version.
+maplibregl.setWorkerUrl(`${process.env.PUBLIC_URL}/maplibre-gl-worker.js`);
 import bbox from "@turf/bbox";
 
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -297,7 +304,6 @@ const GeoMap = ({
   return (
     <Map
       ref={mapRef}
-      mapLib={maplibregl}
       mapStyle={EMPTY_STYLE}
       initialViewState={{
         longitude: 100.9925,
