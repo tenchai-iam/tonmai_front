@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import Map, { Source, Layer, Popup } from "react-map-gl";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import bbox from "@turf/bbox";
 
 import "maplibre-gl/dist/maplibre-gl.css";
