@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getRegionBudgetGraph, getAojBudgetTable, getScenarioSummaryGraph, getScenarioSummaryTable, getScenarioAojSummary, getScenarioRegionSummary } from "../../services/api_Budget.js";
+import { getRegionBudgetGraph, getAojBudgetTable, getScenarioAojSummary, getScenarioRegionSummary } from "../../services/api_Budget.js";
 
 export const useRegionBudgetGraph = (scenario_name, region) => {
   return useQuery({

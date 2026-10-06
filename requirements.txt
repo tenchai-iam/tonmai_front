@@ -1,5 +1,0 @@
-distlib==0.3.9
-filelock==3.18.0
-h11==0.16.0
-platformdirs==4.3.8
-virtualenv==20.31.2
