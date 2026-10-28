@@ -91,6 +91,9 @@ function NavbarComponent() {
                 <NavDropdown.Item as={Link} to="/data">
                   จัดการข้อมูล
                 </NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/feeders">
+                  จัดการ Feeder สำหรับโมเดล
+                </NavDropdown.Item>
               </NavDropdown>
             )}
 

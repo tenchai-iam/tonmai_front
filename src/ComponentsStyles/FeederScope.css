@@ -1,0 +1,66 @@
+/* จัดการ Feeder สำหรับโมเดล: filter row, summary tiles, bulk buttons, feeder table */
+
+.feeder-scope-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  font-size: 0.8rem;
+}
+
+.feeder-scope-actions .scope-btn {
+  padding: 6px 14px;
+  border: 1px solid #8e44ad;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #8e44ad;
+  cursor: pointer;
+}
+
+.feeder-scope-actions .scope-btn.primary {
+  background-color: #8e44ad;
+  color: #fff;
+}
+
+.feeder-scope-actions .scope-btn.secondary {
+  border-color: #999;
+  color: #555;
+}
+
+.feeder-scope-actions .scope-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.feeder-scope-status {
+  font-size: 0.8rem;
+  color: #555;
+  min-height: 1.2em;
+}
+
+.feeder-scope-status.error {
+  color: #b00020;
+}
+
+.feeder-scope-table td.feeder-check,
+.feeder-scope-table th.feeder-check {
+  width: 48px;
+}
+
+.feeder-scope-table td.text-left {
+  text-align: left;
+}
+
+.feeder-scope-table td.number {
+  text-align: right;
+}
+
+.feeder-scope-table tr.is-selected td {
+  background-color: #e3f7e8;
+}
+
+.feeder-scope-table .muted {
+  color: #888;
+  font-size: 0.7rem;
+}

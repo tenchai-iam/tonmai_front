@@ -20,6 +20,7 @@ import Budget from "./ComponentsPage/Main/Budget.js";
 import Value from "./ComponentsPage/Main/Value.js";
 import Data from "./ComponentsPage/Main/Data.js";
 import Admin from "./ComponentsPage/Main/Admin.js";
+import FeederScope from "./ComponentsPage/Main/FeederScope.js";
 
 import ProtectedRoute from "./services/ProtectedRoute.js";
 import { AuthProvider } from "./services/AuthContext.js"; // Ensure correct import
@@ -87,6 +88,10 @@ export default function App() {
               <Route
                 path="/data"
                 element={<ProtectedRoute element={Data} allowedLevels={["B", "C"]} />}
+              />
+              <Route
+                path="/feeders"
+                element={<ProtectedRoute element={FeederScope} allowedLevels={["B", "C"]} />}
               />
               <Route
                 path="/admin"

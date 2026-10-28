@@ -86,6 +86,7 @@ Routes are protected with role-based access:
 - Budget and planning tables with export functionality
 - Multi-environment deployment support
 - Integration with PEA (Provincial Electricity Authority) systems
+- Model feeder scope page (`/feeders`, จัดการ Feeder สำหรับโมเดล, levels B/C): picks which feeders the back_risk pipeline runs on. Talks to the back_risk API directly (`REACT_APP_API_BACK_URL`: `GET /feeders`, `PUT /feeders/selection`, `POST /feeders/refresh`) via `services/api_FeederScope.js` and `Sub_Query/FeederScopeQuery.js`. Region / substation filters, per-feeder ticks, select all for the current filter; selecting a whole region also covers feeders added by later corridor rebuilds (see back_risk CLAUDE.md "Feeder scope moved from yml to a table")
 
 ## Important Notes
 - Project appears to be a vegetation management system for electrical infrastructure
