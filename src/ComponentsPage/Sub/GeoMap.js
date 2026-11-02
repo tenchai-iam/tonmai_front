@@ -385,6 +385,7 @@ const GeoMap = ({
           "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         ]}
         tileSize={256}
+        attribution="Esri, Vantor, Earthstar Geographics, and the GIS User Community"
       >
         <Layer id="esri-layer" type="raster" paint={{}} />
       </Source>
