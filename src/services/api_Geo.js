@@ -4,10 +4,6 @@ const API_URL = process.env.REACT_APP_API_URL;
 
 const EMPTY_FEATURE_COLLECTION = { type: "FeatureCollection", features: [] };
 
-// A whole region is about 100 MB of GeoJSON and arrives at about 2.4 MB/s on prod,
-// so 15 s cut every large region off part way through (the 2026-11 training logs).
-const MAP_LAYER_TIMEOUT_MS = 120000;
-
 // The map layer endpoints answer "nothing matched the given criteria" with a 404
 // and an error body rather than an empty FeatureCollection (api_map_data.py:214,
 // :321, :441 and :626), so an over-narrow filter would otherwise surface as a
@@ -42,7 +38,7 @@ export const getGeoFeeders = async (feeder_id) => {
   return response.data; // Return the data received from the API
 };
 
-export const getGeoCorridors = async (scenario_name, aoj_region, feeder_id, aoj_code, frequency, calibration_status, signal) => {
+export const getGeoCorridors = async (scenario_name, aoj_region, feeder_id, aoj_code, frequency, calibration_status) => {
   const feeder_ids = Array.isArray(feeder_id) ? feeder_id : [feeder_id];
   try {
     const response = await axios.post(
@@ -55,7 +51,7 @@ export const getGeoCorridors = async (scenario_name, aoj_region, feeder_id, aoj_
         frequency: frequency,
         calibration_status: calibration_status
       },
-      { timeout: MAP_LAYER_TIMEOUT_MS, signal }
+      { timeout: 15000 }
     );
     return response.data; // Return the data received from the API
   } catch (error) {
@@ -63,7 +59,7 @@ export const getGeoCorridors = async (scenario_name, aoj_region, feeder_id, aoj_
   }
 };
 
-export const getGeoCorridorsDiscovery = async (scenario_name, aoj_region, feeder_id, aoj_code, signal) => {
+export const getGeoCorridorsDiscovery = async (scenario_name, aoj_region, feeder_id, aoj_code) => {
   const feeder_ids = Array.isArray(feeder_id) ? feeder_id : [feeder_id];
   try {
     const response = await axios.post(
@@ -74,7 +70,7 @@ export const getGeoCorridorsDiscovery = async (scenario_name, aoj_region, feeder
         feeder_id: feeder_ids,
         aoj_code: aoj_code
       },
-      { timeout: MAP_LAYER_TIMEOUT_MS, signal }
+      { timeout: 15000 }
     );
     return response.data; // Return the data received from the API
   } catch (error) {

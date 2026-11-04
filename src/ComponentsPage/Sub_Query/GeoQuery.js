@@ -30,9 +30,11 @@ export const useGeoCorridors = (scenario_name, aoj_region, feeder_id, aoj_code, 
   const feeder_ids = Array.isArray(feeder_id) ? feeder_id : [feeder_id];
   return useQuery({
     queryKey: ["geoCorridors", scenario_name, aoj_region, feeder_ids, aoj_code, frequency, calibration_status],
-    queryFn: ({ signal }) => getGeoCorridors(scenario_name, aoj_region, feeder_id, aoj_code, frequency, calibration_status, signal),
-    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name),
-    retry: 1, // a region can take a minute, so three retries would hold a failing map for minutes
+    queryFn: () => getGeoCorridors(scenario_name, aoj_region, feeder_id, aoj_code, frequency, calibration_status),
+    // The pages draw corridors only once a feeder is chosen. Without one this
+    // would download the whole region (about 100 MB) for nothing.
+    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name) &&
+             (Array.isArray(feeder_id) ? feeder_id.length > 0 : true),
     // staleTime: 5 * 60 * 1000,
     // keepPreviousData: true,
   });
@@ -42,9 +44,10 @@ export const useGeoCorridorsDiscovery = (scenario_name, aoj_region, feeder_id, a
   const feeder_ids = Array.isArray(feeder_id) ? feeder_id : [feeder_id];
   return useQuery({
     queryKey: ["geoCorridorsDiscovery", scenario_name, aoj_region, feeder_ids, aoj_code],
-    queryFn: ({ signal }) => getGeoCorridorsDiscovery(scenario_name, aoj_region, feeder_id, aoj_code, signal),
-    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name),
-    retry: 1, // a region can take a minute, so three retries would hold a failing map for minutes
+    queryFn: () => getGeoCorridorsDiscovery(scenario_name, aoj_region, feeder_id, aoj_code),
+    // Same as useGeoCorridors: nothing is drawn until a feeder is chosen.
+    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name) &&
+             (Array.isArray(feeder_id) ? feeder_id.length > 0 : true),
     // staleTime: 5 * 60 * 1000,
     // keepPreviousData: true,
   });
