@@ -31,7 +31,10 @@ export const useGeoCorridors = (scenario_name, aoj_region, feeder_id, aoj_code, 
   return useQuery({
     queryKey: ["geoCorridors", scenario_name, aoj_region, feeder_ids, aoj_code, frequency, calibration_status],
     queryFn: () => getGeoCorridors(scenario_name, aoj_region, feeder_id, aoj_code, frequency, calibration_status),
-    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name),
+    // The pages draw corridors only once a feeder is chosen. Without one this
+    // would download the whole region (about 100 MB) for nothing.
+    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name) &&
+             (Array.isArray(feeder_id) ? feeder_id.length > 0 : true),
     // staleTime: 5 * 60 * 1000,
     // keepPreviousData: true,
   });
@@ -42,7 +45,9 @@ export const useGeoCorridorsDiscovery = (scenario_name, aoj_region, feeder_id, a
   return useQuery({
     queryKey: ["geoCorridorsDiscovery", scenario_name, aoj_region, feeder_ids, aoj_code],
     queryFn: () => getGeoCorridorsDiscovery(scenario_name, aoj_region, feeder_id, aoj_code),
-    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name),
+    // Same as useGeoCorridors: nothing is drawn until a feeder is chosen.
+    enabled: Boolean(aoj_region) && Boolean(feeder_id) && Boolean(scenario_name) &&
+             (Array.isArray(feeder_id) ? feeder_id.length > 0 : true),
     // staleTime: 5 * 60 * 1000,
     // keepPreviousData: true,
   });
