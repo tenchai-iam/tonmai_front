@@ -13,6 +13,8 @@ import {
   getCorridorPropertyLabel,
   formatCorridorPropertyValue,
   orderCorridorProperties,
+  SPECIAL_CORRIDOR_COLORS,
+  specialCorridorLineColor,
 } from "../Sub_config/GeoCorridor.js";
 
 const THAILAND_GEOJSON_URL = "/json/Thailand.geojson";
@@ -91,15 +93,16 @@ const GeoMapDiscovery = ({
     </div>
   );
 
-  const vipLegend = (
+  const specialLegend = (
     <div className="legend">
-      <p>VIP Corridor</p>
+      <p>Corridor พิเศษ</p>
       <ul>
         <li>
-          <span style={{ backgroundColor: "#f1c40f" }}></span> VIP
+          <span style={{ backgroundColor: SPECIAL_CORRIDOR_COLORS.vip }}></span> VIP
         </li>
         <li>
-          <span style={{ backgroundColor: "#999" }}></span> Non-VIP
+          <span style={{ backgroundColor: SPECIAL_CORRIDOR_COLORS.self }}></span>{" "}
+          ดำเนินการตัดเอง (SELF)
         </li>
       </ul>
     </div>
@@ -122,11 +125,8 @@ const GeoMapDiscovery = ({
       id: "geojson-outline",
       type: "line",
       paint: {
-        "line-color": [
-          "case",
-          ["==", ["get", "vip"], "Yes"],
-          "#f1c40f", // Yellow for VIP
-          // Non-VIP: apply frequency/risk coloring
+        "line-color": specialCorridorLineColor(
+          // Everything else: frequency/risk coloring
           colorMode === "frequency"
             ? [
                 "match",
@@ -149,8 +149,8 @@ const GeoMapDiscovery = ({
                 "high",
                 "#e74c3c",
                 "#999",
-              ],
-        ],
+              ]
+        ),
         "line-width": 3,
       },
     }),
@@ -489,7 +489,7 @@ const GeoMapDiscovery = ({
 
       {/* Legend inside Map */}
       {showLegend && colorMode === "risk" && riskLegend}
-      {showLegend && geoJsonData && vipLegend}
+      {showLegend && geoJsonData && specialLegend}
       {showLegend && geoJsonPoints?.features?.length > 0 && deviceLegend}
       {showLegend && geoSubPoints?.features?.length > 0 && subLegend}
     </Map>

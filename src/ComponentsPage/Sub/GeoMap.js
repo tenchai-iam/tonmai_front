@@ -16,6 +16,8 @@ import {
   getCorridorPropertyLabel,
   formatCorridorPropertyValue,
   orderCorridorProperties,
+  SPECIAL_CORRIDOR_COLORS,
+  specialCorridorLineColor,
 } from "../Sub_config/GeoCorridor.js";
 
 const THAILAND_GEOJSON_URL = "/json/Thailand.geojson";
@@ -116,6 +118,21 @@ const GeoMap = ({
     </div>
   );
 
+  const specialLegend = (
+    <div className="legend">
+      <p>Corridor พิเศษ</p>
+      <ul>
+        <li>
+          <span style={{ backgroundColor: SPECIAL_CORRIDOR_COLORS.vip }}></span> VIP
+        </li>
+        <li>
+          <span style={{ backgroundColor: SPECIAL_CORRIDOR_COLORS.self }}></span>{" "}
+          ดำเนินการตัดเอง (SELF)
+        </li>
+      </ul>
+    </div>
+  );
+
   const fillLayer = useMemo(
     () => ({
       id: "geojson-fill",
@@ -133,7 +150,7 @@ const GeoMap = ({
       id: "geojson-outline",
       type: "line",
       paint: {
-        "line-color":
+        "line-color": specialCorridorLineColor(
           colorMode === "frequency"
             ? [
                 "match",
@@ -156,7 +173,8 @@ const GeoMap = ({
                 "high",
                 "#e74c3c",
                 "#999",
-              ],
+              ]
+        ),
         "line-width": 3,
       },
     }),
@@ -497,6 +515,7 @@ const GeoMap = ({
       {/* Legend inside Map */}
       {showLegend && colorMode === "frequency" && frequencyLegend}
       {showLegend && colorMode === "risk" && riskLegend}
+      {showLegend && geoJsonData && specialLegend}
       {showLegend && geoJsonPoints?.features?.length > 0 && deviceLegend}
       {showLegend && geoSubPoints?.features?.length > 0 && subLegend}
     </Map>

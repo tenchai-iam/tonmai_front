@@ -264,3 +264,30 @@ export const filterGeoJsonSpecial = (geojson, mode) => {
     ),
   };
 };
+
+// Line colours for special corridors on the maps. They take precedence over
+// the frequency / risk colouring, and VIP wins when a corridor is both.
+export const SPECIAL_CORRIDOR_COLORS = {
+  vip: "#8e44ad",
+  self: "#1e88e5",
+};
+
+// MapLibre expression twin of isTrueFlag: the flag may be a boolean, 1 or a
+// "Yes"/"true" string, so compare its string form.
+const FLAG_ON_STRINGS = ["Yes", "yes", "true", "True", "1"];
+const flagOnExpression = (field) => [
+  "in",
+  ["to-string", ["get", field]],
+  ["literal", FLAG_ON_STRINGS],
+];
+
+// Wraps a line-color expression so VIP / SELF corridors get their own colour.
+// Mirrors isVipCorridor / isSelfCorridor above.
+export const specialCorridorLineColor = (fallback) => [
+  "case",
+  ["any", flagOnExpression("vip"), flagOnExpression("upgrade")],
+  SPECIAL_CORRIDOR_COLORS.vip,
+  ["any", flagOnExpression("self"), flagOnExpression("self_maintained")],
+  SPECIAL_CORRIDOR_COLORS.self,
+  fallback,
+];
