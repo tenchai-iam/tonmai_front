@@ -153,6 +153,21 @@
   font-size: 0.8rem;
 }
 
+/* "Add to list" buttons, next to the red "remove" ones. */
+.corridor-popup-buttons button.corridor-popup-add {
+  border-color: #1a6fba;
+  color: #1a6fba;
+}
+
+.corridor-popup-buttons input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
 .corridor-popup-buttons button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

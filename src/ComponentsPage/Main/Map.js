@@ -8,6 +8,7 @@ import GeoMap from "../Sub/GeoMap.js";
 import PlanTable from "../Sub/TablePlan.js";
 import PlanUpgradeTable from "../Sub/TablePlanUpgrade.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
 import {
@@ -169,6 +170,11 @@ const MapPage = () => {
 
   const { data: geoAoj } = useGeoAoj(selectedDistrict, selectedAoj);
   // const { data: geoFeeders } = useGeoFeeders(selectedFeeder);
+  // แก้ไข VIP / SELF จาก popup บนแผนที่ (click a corridor to pin its popup).
+  const renderCorridorActions = useCorridorSpecialActions({
+    scenarioName: selectedScenario1,
+  });
+
   const { data: geoCorridors } = useGeoCorridors(
     selectedScenario1,
     selectedDistrict,
@@ -567,6 +573,7 @@ const MapPage = () => {
             <MapEmptyNotice show={hasNoCorridors} />
             <GeoMap
               pinOnClick={true}
+              renderCorridorActions={renderCorridorActions}
               geoJsonPoints={geoDevices}
               geoSubPoints={geoSub}
               geoJsonData={corridorGeoJson}

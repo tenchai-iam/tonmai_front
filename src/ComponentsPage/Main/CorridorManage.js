@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import Select from "react-select";
 
 import NavbarComponent from "../Sub/NavbarComponent.js";
 import GeoMap from "../Sub/GeoMap.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 
 import {
@@ -32,14 +32,6 @@ import {
   useSelfCorridorList,
 } from "../Sub_Query/CorridorListQuery.js";
 
-import {
-  batchUpdateCorridorUpgrade,
-  insertUpgradeCorridorList,
-} from "../../services/api_Upgrade.js";
-import {
-  batchUpdateCorridorSelf,
-  insertSelfCorridorList,
-} from "../../services/api_Self.js";
 
 import "../../ComponentsStyles/Dashboard.css";
 import "../../ComponentsStyles/Upgrade.css";
@@ -56,9 +48,7 @@ import "../../ComponentsStyles/Map.css";
 // Clicking a corridor pins its popup; the popup carries the buttons that take
 // the corridor off whichever list it is on.
 const CorridorManage = () => {
-  const queryClient = useQueryClient();
   const sessionPEACode = sessionStorage.getItem("pea_code");
-  const employeeId = sessionStorage.getItem("user") || "700001";
 
   // The authorized-district options come back as single letters; the corridor
   // data is keyed by region code.
@@ -79,7 +69,6 @@ const CorridorManage = () => {
   // "" shows both lists; "vip" / "self" narrow it to one of them.
   const [selectedSpecial, setSelectedSpecial] = useState("");
   const [showAojOverlay, setShowAojOverlay] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
 
   const region = convertDistrictCode(selectedDistrict);
 
@@ -192,119 +181,13 @@ const CorridorManage = () => {
 
   const matchedCount = specialGeoJson?.features?.length || 0;
 
-  const refreshAfterChange = () => {
-    queryClient.invalidateQueries(["upgradeCorridorList"]);
-    queryClient.invalidateQueries(["selfCorridorList"]);
-    queryClient.invalidateQueries(["geoCorridors"]);
-    queryClient.invalidateQueries(["corridorPlan"]);
-  };
-
-  // Remove VIP: clear the flag on this scenario and delete the row from
-  // F8_upgrade_corridor_list, which is what the pipeline reads.
-  const removeVip = async (properties, closePopup) => {
-    const device = properties.nearest_upstream_device;
-    const feeder = properties.feeder_id;
-    if (!window.confirm(`ยกเลิก VIP ของ corridor ${device} ?`)) return;
-
-    setIsSaving(true);
-    try {
-      await batchUpdateCorridorUpgrade({
-        updates: [
-          {
-            scenario_name: properties.scenario_name || selectedScenario,
-            feeder_id: feeder,
-            nearest_upstream_device: device,
-            upgrade: 0,
-            reason: "",
-          },
-        ],
-      });
-      await insertUpgradeCorridorList({
-        inserts: [
-          {
-            nearest_upstream_device: device,
-            feeder_id_traced: feeder,
-            upgrade: false,
-            employee_id: employeeId,
-          },
-        ],
-      });
-      refreshAfterChange();
-      closePopup();
-      alert(`ยกเลิก VIP ของ ${device} เรียบร้อย`);
-    } catch (error) {
-      console.error("Remove VIP failed:", error);
-      alert("เกิดข้อผิดพลาดระหว่างยกเลิก VIP");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Remove SELF: same shape against F8_self_corridor_list.
-  const removeSelf = async (properties, closePopup) => {
-    const device = properties.nearest_upstream_device;
-    const feeder = properties.feeder_id;
-    if (!window.confirm(`ยกเลิกการตัดเอง (SELF) ของ corridor ${device} ?`)) return;
-
-    setIsSaving(true);
-    try {
-      await batchUpdateCorridorSelf({
-        updates: [
-          {
-            scenario_name: properties.scenario_name || selectedScenario,
-            feeder_id: feeder,
-            nearest_upstream_device: device,
-            self_maintained: false,
-          },
-        ],
-      });
-      await insertSelfCorridorList({
-        inserts: [
-          {
-            nearest_upstream_device: device,
-            feeder_id_traced: feeder,
-            self: false,
-            employee_id: employeeId,
-          },
-        ],
-      });
-      refreshAfterChange();
-      closePopup();
-      alert(`ยกเลิกการตัดเอง (SELF) ของ ${device} เรียบร้อย`);
-    } catch (error) {
-      console.error("Remove SELF failed:", error);
-      alert("เกิดข้อผิดพลาดระหว่างยกเลิก SELF");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const renderCorridorActions = (properties, closePopup) => {
-    const { vip, self } = corridorStatus(properties);
-    return (
-      <div className="corridor-popup-buttons">
-        {vip && (
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => removeVip(properties, closePopup)}
-          >
-            {isSaving ? "กำลังบันทึก..." : "ยกเลิก VIP"}
-          </button>
-        )}
-        {self && (
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => removeSelf(properties, closePopup)}
-          >
-            {isSaving ? "กำลังบันทึก..." : "ยกเลิกการตัดเอง (SELF)"}
-          </button>
-        )}
-        {!vip && !self && <span>ไม่ได้อยู่ในรายการ VIP หรือ SELF</span>}
-      </div>
-    );
-  };
+  // แก้ไข VIP / SELF จาก popup บนแผนที่. Status comes from the lists, so the
+  // buttons match what this page draws.
+  const renderCorridorActions = useCorridorSpecialActions({
+    scenarioName: selectedScenario,
+    getStatus: corridorStatus,
+    editableLevel: null,
+  });
 
   return (
     <div>

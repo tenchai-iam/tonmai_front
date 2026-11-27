@@ -10,6 +10,7 @@ import useSessionStorage from "../Sub/UseSessionStorage.js";
 import GeoMap from "../Sub/GeoMap.js";
 import PlanUpgradeTable from "../Sub/TablePlanUpgrade.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
 import {
@@ -194,6 +195,11 @@ const Upgrade = () => {
 
   const { data: geoAoj } = useGeoAoj(convertDistrictCode(selectedDistrict), selectedAoj);
   // const { data: geoFeeders } = useGeoFeeders(selectedFeeder);
+  // แก้ไข VIP / SELF จาก popup บนแผนที่ (click a corridor to pin its popup).
+  const renderCorridorActions = useCorridorSpecialActions({
+    scenarioName: selectedDraftScenario,
+  });
+
   const { data: geoCorridors } = useGeoCorridors(
     selectedDraftScenario,
     convertDistrictCode(selectedDistrict),
@@ -302,8 +308,19 @@ const Upgrade = () => {
     const [editableTableData, setEditableTableData] = useState([]);
     const [modifiedRows, setModifiedRows] = useState(new Map());
     const [isSaving, setIsSaving] = useState(false);
-    // Rows shown in the table / exported, after the special-corridor filter
-    const visibleTableData = filterSpecialCorridors(editableTableData, selectedSpecialE);
+    // Rows shown in the table / exported. This page is for raising VIP
+    // corridors to T2, so only VIP = Yes rows still trimmed fewer than twice a
+    // year are listed, then the special-corridor filter applies. `vip` is the
+    // value loaded from the server, so a row does not vanish mid-edit.
+    const upgradeCandidates = editableTableData.filter(
+      (row) =>
+        row.vip === "Yes" &&
+        row.frequency !== null &&
+        row.frequency !== undefined &&
+        row.frequency !== "" &&
+        Number(row.frequency) < 2
+    );
+    const visibleTableData = filterSpecialCorridors(upgradeCandidates, selectedSpecialE);
 
     // Initialize editable data when corridorPlan changes (use the raw data, not the mapped version)
     useEffect(() => {
@@ -720,6 +737,7 @@ const Upgrade = () => {
             <MapEmptyNotice show={hasNoCorridors} />
             <GeoMap
               pinOnClick={true}
+              renderCorridorActions={renderCorridorActions}
               geoJsonPoints={geoDevices}
               geoSubPoints={geoSub}
               geoJsonData={geoJsonToShow}
@@ -890,7 +908,7 @@ const Upgrade = () => {
                   </button>
                   <button
                     onClick={handleDataCorridorPlan}
-                    className={`download-button-style${editableTableData.length > 0 ? " selected" : ""}`}
+                    className={`download-button-style${visibleTableData.length > 0 ? " selected" : ""}`}
                   >
                     Download
                   </button>
