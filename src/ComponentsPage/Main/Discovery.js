@@ -8,6 +8,7 @@ import useSessionStorage from "../Sub/UseSessionStorage.js";
 import GeoMapDiscovery from "../Sub/GeoMapDiscovery.js";
 import PlanDiscoveryTable from "../Sub/TablePlanDiscovery.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import CorridorColorModeButtons from "../Sub/CorridorColorModeButtons.js";
 import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
@@ -592,6 +593,11 @@ const Discovery = () => {
             >
               แสดงสีตามความเสี่ยง (Risk)
             </button>
+            <CorridorColorModeButtons
+              colorMode={colorMode}
+              setColorMode={setColorMode}
+              modes={["overlap"]}
+            />
           </div>
         </div>
           <CorridorSummaryCards
@@ -610,6 +616,7 @@ const Discovery = () => {
               geoJsonData={corridorGeoJson}
               aojGeoJson={showAojOverlay ? geoAoj : null}
               colorMode={colorMode}
+              overlapRegion={convertDistrictCode(selectedDistrict)}
               showLegend={true}
             />
           </div>

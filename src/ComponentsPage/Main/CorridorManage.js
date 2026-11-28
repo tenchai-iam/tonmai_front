@@ -4,6 +4,7 @@ import Select from "react-select";
 import NavbarComponent from "../Sub/NavbarComponent.js";
 import GeoMap from "../Sub/GeoMap.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import CorridorColorModeButtons from "../Sub/CorridorColorModeButtons.js";
 import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 
@@ -69,6 +70,8 @@ const CorridorManage = () => {
   // "" shows both lists; "vip" / "self" narrow it to one of them.
   const [selectedSpecial, setSelectedSpecial] = useState("");
   const [showAojOverlay, setShowAojOverlay] = useState(false);
+  // This map only draws VIP / SELF corridors, so it opens on the type colours.
+  const [colorMode, setColorMode] = useState("type");
 
   const region = convertDistrictCode(selectedDistrict);
 
@@ -290,6 +293,13 @@ const CorridorManage = () => {
           </div>
         </div>
 
+        <div className="mapview-toggle-container">
+          <CorridorColorModeButtons
+            colorMode={colorMode}
+            setColorMode={setColorMode}
+          />
+        </div>
+
         <div className="remark">
           <p>
             แผนที่นี้แสดงเฉพาะ corridor ที่อยู่ในรายการ VIP หรือ SELF
@@ -311,7 +321,8 @@ const CorridorManage = () => {
             geoSubPoints={geoSub}
             geoJsonData={corridorGeoJson}
             aojGeoJson={showAojOverlay ? geoAoj : null}
-            colorMode="frequency"
+            colorMode={colorMode}
+            overlapRegion={region}
             showLegend={true}
             pinOnClick={true}
             renderCorridorActions={renderCorridorActions}

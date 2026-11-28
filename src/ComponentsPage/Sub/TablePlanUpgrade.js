@@ -10,7 +10,14 @@ import { newCorridorColumns } from "../Sub_config/GeoCorridor.js";
 
 import "../../ComponentsStyles/table.css";
 
-const PlanUpgradeTable = ({ data, onUpdate }) => {
+// upgradeLabel / showSelf let a page reword the upgrade column and drop the
+// SELF column without touching the other pages that share this table.
+const PlanUpgradeTable = ({
+  data,
+  onUpdate,
+  upgradeLabel = "ระบุ VIP",
+  showSelf = true,
+}) => {
   const [sortConfig, setSortConfig] = useState({
     key: null,
     direction: "ascending",
@@ -67,7 +74,7 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
   const handleSave = (row) => {
     // Validate: if upgrade is checked, reason must be filled in
     if (editedData.upgrade && !editedData.reason?.trim()) {
-      alert("กรุณาระบุเหตุผล เมื่อเลือกระบุ VIP");
+      alert(`กรุณาระบุเหตุผล เมื่อเลือก${upgradeLabel}`);
       return;
     }
     if (onUpdate) {
@@ -164,14 +171,16 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
                 </th>
               ))}
               <th onClick={() => handleSort("upgrade")}>
-                ระบุ VIP {renderSortArrow("upgrade")}
+                {upgradeLabel} {renderSortArrow("upgrade")}
               </th>
               <th onClick={() => handleSort("reason")}>
                 เหตุผล {renderSortArrow("reason")}
               </th>
-              <th onClick={() => handleSort("selfMaintained")}>
-                ดำเนินการตัดเอง {renderSortArrow("selfMaintained")}
-              </th>
+              {showSelf && (
+                <th onClick={() => handleSort("selfMaintained")}>
+                  ดำเนินการตัดเอง {renderSortArrow("selfMaintained")}
+                </th>
+              )}
               <th>การจัดการ</th>
             </tr>
           </thead>
@@ -226,17 +235,19 @@ const PlanUpgradeTable = ({ data, onUpdate }) => {
                       row.reason
                     )}
                   </td>
-                  <td>
-                    {isEditing ? (
-                      <input
-                        type="checkbox"
-                        checked={editedData.selfMaintained || false}
-                        onChange={handleSelfChange}
-                      />
-                    ) : (
-                      <span title={`self value: ${row.selfMaintained}`}>{row.selfMaintained ? "✓" : "✗"}</span>
-                    )}
-                  </td>
+                  {showSelf && (
+                    <td>
+                      {isEditing ? (
+                        <input
+                          type="checkbox"
+                          checked={editedData.selfMaintained || false}
+                          onChange={handleSelfChange}
+                        />
+                      ) : (
+                        <span title={`self value: ${row.selfMaintained}`}>{row.selfMaintained ? "✓" : "✗"}</span>
+                      )}
+                    </td>
+                  )}
                   <td>
                     {isEditing ? (
                       <>

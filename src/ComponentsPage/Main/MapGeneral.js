@@ -6,6 +6,7 @@ import useSessionStorage from "../Sub/UseSessionStorage.js";
 import GeoMap from "../Sub/GeoMap.js";
 import PlanTable from "../Sub/TablePlan.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import CorridorColorModeButtons from "../Sub/CorridorColorModeButtons.js";
 import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
@@ -459,6 +460,10 @@ const MapG = () => {
               >
                 แสดงสีตามความเสี่ยง (Risk)
               </button>
+              <CorridorColorModeButtons
+                colorMode={colorMode}
+                setColorMode={setColorMode}
+              />
             </div>
           )}
         </div>
@@ -477,6 +482,7 @@ const MapG = () => {
               geoSubPoints={geoSub}
               geoJsonData={geoJsonToShow}
               colorMode={colorMode}
+              overlapRegion={convertDistrictCode(selectedDistrict)}
               showLegend={currentMapView === "corridor"}
             />
           </div>

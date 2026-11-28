@@ -14,8 +14,12 @@ import {
   formatCorridorPropertyValue,
   orderCorridorProperties,
   SPECIAL_CORRIDOR_COLORS,
+  OVERLAP_COLORS,
   specialCorridorLineColor,
+  corridorLineColor,
+  withCorridorOverlap,
 } from "../Sub_config/GeoCorridor.js";
+import { useCorridorOverlap } from "../Sub_Query/CorridorOverlapQuery.js";
 
 const THAILAND_GEOJSON_URL = "/json/Thailand.geojson";
 
@@ -60,6 +64,9 @@ const GeoMapDiscovery = ({
   showThailand = true,
   colorMode,
   showLegend,
+  // Region code for the "overlap" colour mode; the overlap summary is fetched
+  // for it only while that mode is on.
+  overlapRegion = null,
   // Click-to-pin, same contract as GeoMap.
   pinOnClick = false,
   renderCorridorActions = null,
@@ -71,6 +78,20 @@ const GeoMapDiscovery = ({
   const [pinnedCorridor, setPinnedCorridor] = useState(null);
   const [subInfo, setSubInfo] = useState(null);
   const [corridorInfo, setCorridorInfo] = useState(null);
+
+  const { data: overlapRows } = useCorridorOverlap(
+    overlapRegion,
+    colorMode === "overlap"
+  );
+  // What the corridor layer draws: the page's GeoJSON plus, in overlap mode,
+  // each corridor's overlap summary.
+  const corridorLayerData = useMemo(
+    () =>
+      colorMode === "overlap"
+        ? withCorridorOverlap(geoJsonData, overlapRows)
+        : geoJsonData,
+    [geoJsonData, overlapRows, colorMode]
+  );
 
 
   const riskLegend = (
@@ -104,7 +125,35 @@ const GeoMapDiscovery = ({
           <span style={{ backgroundColor: SPECIAL_CORRIDOR_COLORS.self }}></span>{" "}
           ดำเนินการตัดเอง (SELF)
         </li>
+        {colorMode === "type" && (
+          <li>
+            <span style={{ backgroundColor: "#999" }}></span> Corridor ทั่วไป
+          </li>
+        )}
       </ul>
+    </div>
+  );
+
+  // Overlap = a corridor sharing a path (same poles) with another corridor.
+  const overlapLegend = (
+    <div className="legend">
+      <p>Overlap (Corridor ที่ใช้เส้นทางร่วมกัน)</p>
+      <ul>
+        <li>
+          <span style={{ backgroundColor: OVERLAP_COLORS.review }}></span>{" "}
+          ต้องตรวจสอบ
+        </li>
+        <li>
+          <span style={{ backgroundColor: OVERLAP_COLORS.confirmed }}></span>{" "}
+          ยืนยันแล้วจากข้อมูลเสา
+        </li>
+        <li>
+          <span style={{ backgroundColor: "#999" }}></span> ไม่พบ Overlap
+        </li>
+      </ul>
+      {overlapRegion && Array.isArray(overlapRows) && overlapRows.length === 0 && (
+        <p>ยังไม่มีข้อมูล Overlap ของเขตนี้</p>
+      )}
     </div>
   );
 
@@ -125,32 +174,12 @@ const GeoMapDiscovery = ({
       id: "geojson-outline",
       type: "line",
       paint: {
-        "line-color": specialCorridorLineColor(
-          // Everything else: frequency/risk coloring
-          colorMode === "frequency"
-            ? [
-                "match",
-                ["get", "frequency"],
-                1,
-                "#2ecc71",
-                2,
-                "#f1c40f",
-                3,
-                "#e74c3c",
-                "#999",
-              ]
-            : [
-                "match",
-                ["get", "probability_of_outage_bins"],
-                "low",
-                "#2ecc71",
-                "medium",
-                "#f1c40f",
-                "high",
-                "#e74c3c",
-                "#999",
-              ]
-        ),
+        // This page is about VIP / SELF, so they keep their colour on top of
+        // the frequency / risk colouring; "type" and "overlap" stand alone.
+        "line-color":
+          colorMode === "type" || colorMode === "overlap"
+            ? corridorLineColor(colorMode)
+            : specialCorridorLineColor(corridorLineColor(colorMode)),
         "line-width": 3,
       },
     }),
@@ -406,7 +435,7 @@ const GeoMapDiscovery = ({
 
       {/* Dynamic GeoJSON overlay */}
       {geoJsonData && (
-        <Source id="geojson-source" type="geojson" data={geoJsonData}>
+        <Source id="geojson-source" type="geojson" data={corridorLayerData}>
           <Layer {...fillLayer} />
           <Layer {...outlineLayer} />
         </Source>
@@ -489,7 +518,8 @@ const GeoMapDiscovery = ({
 
       {/* Legend inside Map */}
       {showLegend && colorMode === "risk" && riskLegend}
-      {showLegend && geoJsonData && specialLegend}
+      {showLegend && colorMode !== "overlap" && geoJsonData && specialLegend}
+      {showLegend && colorMode === "overlap" && geoJsonData && overlapLegend}
       {showLegend && geoJsonPoints?.features?.length > 0 && deviceLegend}
       {showLegend && geoSubPoints?.features?.length > 0 && subLegend}
     </Map>

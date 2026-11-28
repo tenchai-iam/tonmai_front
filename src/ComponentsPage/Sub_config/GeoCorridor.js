@@ -43,6 +43,13 @@ export const corridorPropertyLabels = {
   line_global_ids: "รหัสสายไฟ (GlobalID)",
 };
 
+// Overlap (shared path) fields merged into a feature by withCorridorOverlap.
+Object.assign(corridorPropertyLabels, {
+  overlap_review_km: "Overlap ที่ต้องตรวจสอบ (km)",
+  overlap_confirmed_km: "Overlap ที่ยืนยันแล้ว (km)",
+  overlap_partners: "Overlap กับ Corridor",
+});
+
 export const getCorridorPropertyLabel = (key) =>
   corridorPropertyLabels[key] || key;
 
@@ -55,6 +62,8 @@ const corridorHiddenProperties = new Set([
   // The live-edit twins of vip / self; one line each is enough.
   "upgrade",
   "self_maintained",
+  // The code behind the overlap colour; the km fields say the same in words.
+  "overlap_status",
   "vegetation_density",
   "frequency_number",
   // Line ids stay in the tables and the Excel export, not the hover popup.
@@ -265,12 +274,23 @@ export const filterGeoJsonSpecial = (geojson, mode) => {
   };
 };
 
-// Line colours for special corridors on the maps. They take precedence over
-// the frequency / risk colouring, and VIP wins when a corridor is both.
+// ---------------------------------------------------------------------------
+// Line colours of the corridor maps, by colour mode:
+//   frequency / risk - the plan's trimming frequency or outage risk
+//   type             - VIP / Self-Cut / other corridors
+//   overlap          - corridors sharing a path with another corridor
+
 export const SPECIAL_CORRIDOR_COLORS = {
   vip: "#8e44ad",
   self: "#1e88e5",
 };
+
+export const OVERLAP_COLORS = {
+  review: "#e67e22",
+  confirmed: "#16a085",
+};
+
+const OTHER_CORRIDOR_COLOR = "#999";
 
 // MapLibre expression twin of isTrueFlag: the flag may be a boolean, 1 or a
 // "Yes"/"true" string, so compare its string form.
@@ -281,8 +301,8 @@ const flagOnExpression = (field) => [
   ["literal", FLAG_ON_STRINGS],
 ];
 
-// Wraps a line-color expression so VIP / SELF corridors get their own colour.
-// Mirrors isVipCorridor / isSelfCorridor above.
+// Wraps a line-color expression so VIP / SELF corridors get their own colour
+// (VIP wins when a corridor is both). Mirrors isVipCorridor / isSelfCorridor.
 export const specialCorridorLineColor = (fallback) => [
   "case",
   ["any", flagOnExpression("vip"), flagOnExpression("upgrade")],
@@ -291,3 +311,70 @@ export const specialCorridorLineColor = (fallback) => [
   SPECIAL_CORRIDOR_COLORS.self,
   fallback,
 ];
+
+const frequencyLineColor = [
+  "match",
+  ["get", "frequency"],
+  1,
+  "#2ecc71",
+  2,
+  "#f1c40f",
+  3,
+  "#e74c3c",
+  OTHER_CORRIDOR_COLOR,
+];
+
+const riskLineColor = [
+  "match",
+  ["get", "probability_of_outage_bins"],
+  "low",
+  "#2ecc71",
+  "medium",
+  "#f1c40f",
+  "high",
+  "#e74c3c",
+  OTHER_CORRIDOR_COLOR,
+];
+
+const overlapLineColor = [
+  "match",
+  ["get", "overlap_status"],
+  "review",
+  OVERLAP_COLORS.review,
+  "confirmed",
+  OVERLAP_COLORS.confirmed,
+  OTHER_CORRIDOR_COLOR,
+];
+
+// The line-color expression for a colour mode. VIP / SELF colours belong to
+// the "type" mode only, so frequency and risk show every corridor's own value.
+export const corridorLineColor = (colorMode) => {
+  if (colorMode === "type") return specialCorridorLineColor(OTHER_CORRIDOR_COLOR);
+  if (colorMode === "overlap") return overlapLineColor;
+  if (colorMode === "frequency") return frequencyLineColor;
+  return riskLineColor;
+};
+
+// Copies the overlap summary (get_corridor_overlap rows) onto the corridor
+// features it belongs to, so the overlap colour and the popup can read it.
+// Corridors without a row, and non-corridor features, pass through untouched.
+export const withCorridorOverlap = (geoJson, overlapRows) => {
+  if (!geoJson?.features || !Array.isArray(overlapRows) || overlapRows.length === 0) {
+    return geoJson;
+  }
+  const byCorridor = new Map(
+    overlapRows.map(({ nearest_upstream_device, ...overlap }) => [
+      nearest_upstream_device,
+      overlap,
+    ])
+  );
+  return {
+    ...geoJson,
+    features: geoJson.features.map((feature) => {
+      const overlap = byCorridor.get(feature.properties?.nearest_upstream_device);
+      return overlap
+        ? { ...feature, properties: { ...feature.properties, ...overlap } }
+        : feature;
+    }),
+  };
+};

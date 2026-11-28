@@ -10,6 +10,7 @@ import useSessionStorage from "../Sub/UseSessionStorage.js";
 import GeoMap from "../Sub/GeoMap.js";
 import PlanUpgradeTable from "../Sub/TablePlanUpgrade.js";
 import MapEmptyNotice from "../Sub/MapEmptyNotice.js";
+import CorridorColorModeButtons from "../Sub/CorridorColorModeButtons.js";
 import { useCorridorSpecialActions } from "../Sub/CorridorPopupActions.js";
 import CorridorSummaryCards from "../Sub/CorridorSummaryCards.js";
 import { downloadTable } from "../Sub/DownloadXLSX.js";
@@ -561,9 +562,8 @@ const Upgrade = () => {
         { label: "จำนวนลูกค้าที่ได้รับผลกระทบ", key: "customer" },
         { label: "จำนวนครั้งในการตัด (รายครั้ง)", key: "frequency" },
         ...newCorridorExportHeaders,
-        { label: "ประสงค์ขอเพิ่มความถี่", key: "upgrade" },
+        { label: "ขอเพิ่มจำนวนการตัด", key: "upgrade" },
         { label: "เหตุผล", key: "reason" },
-        { label: "ดำเนินการตัดเอง", key: "selfMaintained" },
       ];
 
       const fileName = selectedDraftEditableScenario
@@ -724,6 +724,10 @@ const Upgrade = () => {
               >
                 แสดงสีตามความเสี่ยง (Risk)
               </button>
+              <CorridorColorModeButtons
+                colorMode={colorMode}
+                setColorMode={setColorMode}
+              />
             </div>
           )}
         </div>
@@ -742,6 +746,7 @@ const Upgrade = () => {
               geoSubPoints={geoSub}
               geoJsonData={geoJsonToShow}
               colorMode={colorMode}
+              overlapRegion={convertDistrictCode(selectedDistrict)}
               showLegend={currentMapView === "corridor"}
             />
           </div>
@@ -920,6 +925,8 @@ const Upgrade = () => {
             <PlanUpgradeTable
               data={visibleTableData}
               onUpdate={handleUpdateRow}
+              upgradeLabel="ขอเพิ่มจำนวนการตัด"
+              showSelf={false}
             />
         </div>
       </div>
